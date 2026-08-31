@@ -27,12 +27,21 @@ from app.utils.security import (
 
 
 # ============================================================
-# ROUTER
+# AUTH ROUTER
 # ============================================================
-
-# IMPORTANT:
-# Frontend calls /auth/...
-# Therefore the router MUST use /auth, not /api/auth.
+#
+# Frontend calls:
+#
+#   /auth/register
+#   /auth/login
+#   /auth/google
+#   /auth/phone/send-otp
+#   /auth/phone/verify-otp
+#   /auth/forgot-password
+#   /auth/reset-password
+#
+# Therefore the prefix MUST be /auth.
+#
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"],
@@ -50,15 +59,17 @@ router = APIRouter(
 async def register(
     data: RegisterSchema,
 ):
-    # --------------------------------------------------------
-    # Create user
-    # --------------------------------------------------------
-
-    user = await register_user(
-        data.name,
-        data.email,
-        data.password,
-    )
+    try:
+        user = await register_user(
+            data.name,
+            data.email,
+            data.password,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
 
     if not user:
         raise HTTPException(
@@ -67,12 +78,8 @@ async def register(
         )
 
     # --------------------------------------------------------
-    # Immediately log the newly-created user in.
-    #
-    # This gives the frontend:
-    # access_token + user
-    #
-    # so Create Account can directly open Dashboard.
+    # Automatically log in after successful registration.
+    # This allows Create Account to go directly to dashboard.
     # --------------------------------------------------------
 
     result = await login_user(
@@ -84,8 +91,8 @@ async def register(
         raise HTTPException(
             status_code=500,
             detail=(
-                "Account was created, but automatic "
-                "login failed."
+                "Account created successfully, "
+                "but automatic login failed."
             ),
         )
 
@@ -107,10 +114,16 @@ async def register(
 async def login(
     data: LoginSchema,
 ):
-    result = await login_user(
-        data.email,
-        data.password,
-    )
+    try:
+        result = await login_user(
+            data.email,
+            data.password,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
 
     if not result:
         raise HTTPException(
@@ -126,7 +139,7 @@ async def login(
 
 
 # ============================================================
-# GOOGLE LOGIN / GOOGLE ACCOUNT CREATION
+# GOOGLE LOGIN / CREATE ACCOUNT
 # ============================================================
 
 @router.post(
@@ -141,10 +154,24 @@ async def google_login(
             data.credential
         )
 
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=str(exc),
+        ) from exc
+
     except RuntimeError as exc:
         raise HTTPException(
             status_code=503,
             detail=str(exc),
+        ) from exc
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Google authentication failed."
+            ),
         ) from exc
 
     if not result:
@@ -171,20 +198,17 @@ async def phone_send_otp(
     data: PhoneOTPSendSchema,
 ):
     try:
-
         phone = await send_phone_otp(
             data.phone
         )
 
     except ValueError as exc:
-
         raise HTTPException(
             status_code=400,
             detail=str(exc),
         ) from exc
 
     except RuntimeError as exc:
-
         raise HTTPException(
             status_code=503,
             detail=str(exc),
@@ -208,28 +232,24 @@ async def phone_verify_otp(
     data: PhoneOTPVerifySchema,
 ):
     try:
-
         result = await verify_phone_otp(
             data.phone,
             data.otp,
         )
 
     except ValueError as exc:
-
         raise HTTPException(
             status_code=400,
             detail=str(exc),
         ) from exc
 
     except RuntimeError as exc:
-
         raise HTTPException(
             status_code=503,
             detail=str(exc),
         ) from exc
 
     if not result:
-
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired OTP",
@@ -252,9 +272,22 @@ async def phone_verify_otp(
 async def forgot_password(
     data: ForgotPasswordSchema,
 ):
-    token = await create_reset_token(
-        data.email
-    )
+    try:
+        token = await create_reset_token(
+            data.email
+        )
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to process password reset request.",
+        ) from exc
 
     return {
         "message": (
@@ -280,14 +313,12 @@ async def reset_password(
     )
 
     if not email:
-
         raise HTTPException(
             status_code=400,
             detail="Invalid or expired reset link",
         )
 
     if len(data.password) < 6:
-
         raise HTTPException(
             status_code=400,
             detail=(
@@ -302,7 +333,6 @@ async def reset_password(
     )
 
     if not success:
-
         raise HTTPException(
             status_code=400,
             detail="Unable to reset password",
