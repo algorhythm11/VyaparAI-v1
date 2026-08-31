@@ -1,11 +1,4 @@
-import DashboardLayout from "../../components/layout/DashboardLayout";
-import KPIcard from "../../components/dashboard/KPIcard";
-import RevenueChart from "../../components/dashboard/RevenueChart";
-import RecentOrders from "../../components/dashboard/RecentOrders";
-import LowStock from "../../components/dashboard/LowStock";
-import AIInsight from "../../components/dashboard/AIInsight";
-import QuickActions from "../../components/dashboard/QuickActions";
-
+import { lazy, Suspense } from "react";
 import {
   ShoppingCart,
   Users,
@@ -13,38 +6,59 @@ import {
   IndianRupee,
 } from "lucide-react";
 
+import DashboardLayout from "../../components/layout/DashboardLayout";
+import KPIcard from "../../components/dashboard/KPIcard";
 import { useDashboard } from "../../hooks/useDashboard";
 
+// Load heavy dashboard sections only after the main dashboard is visible
+const RevenueChart = lazy(
+  () => import("../../components/dashboard/RevenueChart")
+);
+
+const RecentOrders = lazy(
+  () => import("../../components/dashboard/RecentOrders")
+);
+
+const LowStock = lazy(
+  () => import("../../components/dashboard/LowStock")
+);
+
+const AIInsight = lazy(
+  () => import("../../components/dashboard/AIInsight")
+);
+
+const QuickActions = lazy(
+  () => import("../../components/dashboard/QuickActions")
+);
+
+function SectionLoader() {
+  return (
+    <div className="flex min-h-[180px] items-center justify-center rounded-2xl border border-border bg-surface">
+      <div className="text-sm text-text-secondary">
+        Loading section...
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
-  const { data, isLoading, isError } = useDashboard();
+  const {
+    data,
+    isLoading,
+    isError,
+  } = useDashboard();
 
-  if (isLoading) {
-    return (
-      <DashboardLayout>
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <p className="text-text-secondary">
-            Loading dashboard...
-          </p>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  if (isError) {
-    return (
-      <DashboardLayout>
-        <div className="rounded-xl border border-border bg-surface p-6 text-red-600 dark:text-red-400">
-          Unable to load dashboard data.
-        </div>
-      </DashboardLayout>
-    );
-  }
+  /*
+   * IMPORTANT:
+   * We do NOT block the entire dashboard anymore.
+   * The layout and KPI cards appear immediately.
+   */
 
   return (
     <DashboardLayout>
       <div className="space-y-8">
 
-        {/* Header */}
+        {/* HEADER */}
         <div>
           <h1 className="text-4xl font-bold text-text-primary">
             Dashboard
@@ -55,57 +69,93 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* KPI Cards */}
+        {/* KPI CARDS */}
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+
           <KPIcard
             title="Revenue"
-            value={`₹${Number(data?.revenue ?? 0).toLocaleString("en-IN")}`}
-            change=""
+            value={
+              isLoading
+                ? "..."
+                : `₹${Number(
+                    data?.revenue ?? 0
+                  ).toLocaleString("en-IN")}`
+            }
+            change="+12.5%"
             icon={IndianRupee}
           />
 
           <KPIcard
             title="Orders"
-            value={String(data?.orders ?? 0)}
-            change=""
+            value={
+              isLoading
+                ? "..."
+                : String(data?.orders ?? 0)
+            }
+            change="+8.1%"
             icon={ShoppingCart}
           />
 
           <KPIcard
             title="Customers"
-            value={String(data?.customers ?? 0)}
-            change=""
+            value={
+              isLoading
+                ? "..."
+                : String(data?.customers ?? 0)
+            }
+            change="+5.7%"
             icon={Users}
           />
 
           <KPIcard
             title="Products"
-            value={String(data?.products ?? 0)}
-            change=""
+            value={
+              isLoading
+                ? "..."
+                : String(data?.products ?? 0)
+            }
+            change="+3.2%"
             icon={Package}
           />
+
         </div>
 
-        {/* Revenue + Low Stock */}
-        <div className="grid gap-6 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <RevenueChart />
+        {/* ERROR MESSAGE */}
+        {isError && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-500">
+            Dashboard data is temporarily unavailable.
+            Please check your backend connection.
           </div>
+        )}
 
-          <LowStock />
-        </div>
+        {/* HEAVY SECTIONS LOAD AFTER MAIN UI */}
+        <Suspense fallback={<SectionLoader />}>
+          <div className="grid gap-6 xl:grid-cols-3">
 
-        {/* Recent Orders + AI */}
-        <div className="grid gap-6 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <RecentOrders />
+            <div className="xl:col-span-2">
+              <RevenueChart />
+            </div>
+
+            <LowStock />
+
           </div>
+        </Suspense>
 
-          <AIInsight />
-        </div>
+        <Suspense fallback={<SectionLoader />}>
+          <div className="grid gap-6 xl:grid-cols-3">
 
-        {/* Quick Actions */}
-        <QuickActions />
+            <div className="xl:col-span-2">
+              <RecentOrders />
+            </div>
+
+            <AIInsight />
+
+          </div>
+        </Suspense>
+
+        <Suspense fallback={<SectionLoader />}>
+          <QuickActions />
+        </Suspense>
 
       </div>
     </DashboardLayout>

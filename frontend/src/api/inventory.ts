@@ -1,72 +1,120 @@
-import api from "./axios";
+import axios from "./axios";
 
-const mapProduct = (product: any) => ({
-  ...product,
 
-  id: product.id,
+// ============================================================
+// TYPES
+// ============================================================
 
-  stock: product.quantity,
+export interface ProductPayload {
+  name: string;
+  sku?: string;
+  category: string;
+  price: number;
+  stock: number;
+  quantity: number;
+}
 
-  sku: product.sku ?? "N/A",
-});
 
-export const getProducts = async () => {
-  const res = await api.get("/api/inventory/");
+// ============================================================
+// GET PRODUCTS
+// ============================================================
 
-  return res.data.map(mapProduct);
-};
-
-export const getProduct = async (id: string) => {
-  const res = await api.get(`/api/inventory/${id}`);
-
-  return mapProduct(res.data);
-};
-
-export const addProduct = async (data: any) => {
-  const payload = {
-    name: data.name,
-    category: data.category,
-    price: data.price,
-    quantity: data.stock,
-  };
-
-  const res = await api.post("/api/inventory/", payload);
-
-  return mapProduct(res.data);
-};
-
-export const updateProduct = async (
-  id: string,
-  data: any
-) => {
-  const payload = {
-    name: data.name,
-    category: data.category,
-    price: data.price,
-    quantity: data.stock,
-  };
-
-  const res = await api.put(`/api/inventory/${id}`, payload);
-
-  return mapProduct(res.data);
-};
-
-export const deleteProduct = async (id: string) => {
-  const res = await api.delete(`/api/inventory/${id}`);
-
-  return res.data;
-};
-
-export const searchProducts = async (query: string) => {
-  const res = await api.get(
-    `/api/inventory/search?q=${encodeURIComponent(query)}`
+export async function getProducts() {
+  const response = await axios.get(
+    "/inventory"
   );
 
-  return res.data.map(mapProduct);
-};
+  return response.data;
+}
 
-export const lowStockProducts = async () => {
-  const res = await api.get("/api/inventory/low-stock");
 
-  return res.data.map(mapProduct);
-};
+// ============================================================
+// ADD PRODUCT
+// ============================================================
+
+export async function addProduct(
+  data: ProductPayload
+) {
+  const payload = {
+    name: String(data.name ?? "").trim(),
+    sku: String(data.sku ?? "").trim(),
+    category: String(data.category ?? "").trim(),
+    price: Number(data.price) || 0,
+
+    // Keep both synchronized
+    stock: Number(data.stock) || 0,
+    quantity: Number(data.quantity) || 0,
+  };
+
+  console.log(
+    "POST /inventory:",
+    payload
+  );
+
+  const response = await axios.post(
+    "/inventory",
+    payload
+  );
+
+  return response.data;
+}
+
+
+// ============================================================
+// UPDATE PRODUCT
+// ============================================================
+
+export async function updateProduct(
+  productId: string,
+  data: ProductPayload
+) {
+  if (!productId) {
+    throw new Error(
+      "Product ID is required."
+    );
+  }
+
+  const payload = {
+    name: String(data.name ?? "").trim(),
+    sku: String(data.sku ?? "").trim(),
+    category: String(data.category ?? "").trim(),
+    price: Number(data.price) || 0,
+
+    // Keep both synchronized
+    stock: Number(data.stock) || 0,
+    quantity: Number(data.quantity) || 0,
+  };
+
+  console.log(
+    `PUT /inventory/${productId}:`,
+    payload
+  );
+
+  const response = await axios.put(
+    `/inventory/${productId}`,
+    payload
+  );
+
+  return response.data;
+}
+
+
+// ============================================================
+// DELETE PRODUCT
+// ============================================================
+
+export async function deleteProduct(
+  productId: string
+) {
+  if (!productId) {
+    throw new Error(
+      "Product ID is required."
+    );
+  }
+
+  const response = await axios.delete(
+    `/inventory/${productId}`
+  );
+
+  return response.data;
+}

@@ -1,17 +1,23 @@
 export type PaymentStatus =
-  | "paid"
-  | "pending"
-  | "cancelled";
+  | "Paid"
+  | "Pending"
+  | "Overdue";
 
 export interface Customer {
   id: string | number;
+
   name: string;
+
   phone: string;
-  email?: string;
-  address?: string;
+
+  email: string;
+
+  address: string;
 
   totalPurchase: number;
+
   outstanding: number;
 
   paymentStatus: PaymentStatus;
 }
+ 

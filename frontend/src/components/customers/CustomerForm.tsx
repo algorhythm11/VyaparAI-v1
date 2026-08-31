@@ -1,26 +1,37 @@
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import type {
-  Customer,
-  PaymentStatus,
-} from "../../types/customer";
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  X,
+  User,
+  Phone,
+  Mail,
+  MapPin,
+} from "lucide-react";
+
+import type { Customer } from "../../types/customer";
 
 interface CustomerFormProps {
   open: boolean;
-  customer?: Customer | null;
+  customer: Customer | null;
   onClose: () => void;
   onSave: (customer: Customer) => void;
 }
 
-const emptyForm: Customer = {
-  id: "",
+interface CustomerFormState {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+}
+
+const EMPTY_FORM: CustomerFormState = {
   name: "",
   phone: "",
   email: "",
   address: "",
-  totalPurchase: 0,
-  outstanding: 0,
-  paymentStatus: "paid",
 };
 
 export default function CustomerForm({
@@ -29,246 +40,267 @@ export default function CustomerForm({
   onClose,
   onSave,
 }: CustomerFormProps) {
-  const [form, setForm] = useState<Customer>(emptyForm);
+  const [form, setForm] =
+    useState<CustomerFormState>(
+      EMPTY_FORM
+    );
 
   useEffect(() => {
     if (!open) return;
 
     if (customer) {
       setForm({
-        ...emptyForm,
-        ...customer,
-        totalPurchase: Number(customer.totalPurchase) || 0,
-        outstanding: Number(customer.outstanding) || 0,
-        paymentStatus:
-          customer.paymentStatus || "paid",
+        name: customer.name ?? "",
+        phone: customer.phone ?? "",
+        email: customer.email ?? "",
+        address:
+          customer.address ?? "",
       });
     } else {
-      setForm({
-        ...emptyForm,
-        id: "",
-      });
+      setForm(EMPTY_FORM);
     }
   }, [open, customer]);
 
   if (!open) return null;
 
   const updateField = (
-    key: keyof Customer,
-    value: string | number
+    field: keyof CustomerFormState,
+    value: string
   ) => {
-    setForm((prev) => ({
-      ...prev,
-      [key]: value,
+    setForm((current) => ({
+      ...current,
+      [field]: value,
     }));
   };
 
-  const handleClose = () => {
-    setForm(emptyForm);
+  const handleSubmit = (
+    event: React.FormEvent
+  ) => {
+    event.preventDefault();
+
+    const name = form.name.trim();
+    const phone = form.phone.trim();
+    const email = (
+      form.email ?? ""
+    ).trim();
+    const address = (
+      form.address ?? ""
+    ).trim();
+
+    if (!name) {
+      alert(
+        "Customer name is required."
+      );
+      return;
+    }
+
+    if (!phone) {
+      alert(
+        "Customer phone number is required."
+      );
+      return;
+    }
+
+    const savedCustomer: Customer = {
+      id:
+        customer?.id ??
+        Date.now(),
+
+      name,
+      phone,
+      email,
+      address,
+
+      totalPurchase:
+        customer?.totalPurchase ?? 0,
+
+      outstanding:
+        customer?.outstanding ?? 0,
+
+      paymentStatus:
+        customer?.paymentStatus ??
+        "Paid",
+    };
+
+    onSave(savedCustomer);
+
     onClose();
   };
 
-  const handleSave = () => {
-    if (!form.name.trim()) {
-      alert("Please enter customer name.");
-      return;
-    }
-
-    if (!form.phone.trim()) {
-      alert("Please enter customer phone number.");
-      return;
-    }
-
-    onSave({
-      ...form,
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      email: form.email.trim(),
-      address: form.address.trim(),
-      totalPurchase: Number(form.totalPurchase) || 0,
-      outstanding: Number(form.outstanding) || 0,
-    });
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
-
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-2xl rounded-2xl border border-border bg-surface p-6 text-text shadow-xl">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-bold">
-            {customer
-              ? "Edit Customer"
-              : "Add Customer"}
-          </h2>
+          <div>
+            <h2 className="text-2xl font-bold">
+              {customer
+                ? "Edit Customer"
+                : "Add Customer"}
+            </h2>
+
+            <p className="mt-1 text-sm text-text-secondary">
+              Store customer details for billing and payment tracking.
+            </p>
+          </div>
 
           <button
             type="button"
-            onClick={handleClose}
-            className="rounded-lg p-2 hover:bg-gray-100"
+            onClick={onClose}
+            className="rounded-xl p-2 text-text-secondary hover:bg-surface-2"
           >
-            <X />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="space-y-4">
-
-          {/* NAME */}
-          <input
-            placeholder="Customer Name"
-            value={form.name}
-            onChange={(e) =>
-              updateField("name", e.target.value)
-            }
-            className="w-full rounded-xl border border-gray-300 p-3 outline-none focus:border-primary"
-          />
-
-          {/* PHONE */}
-          <input
-            placeholder="Phone"
-            value={form.phone}
-            onChange={(e) =>
-              updateField("phone", e.target.value)
-            }
-            className="w-full rounded-xl border border-gray-300 p-3 outline-none focus:border-primary"
-          />
-
-          {/* EMAIL */}
-          <input
-            type="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={(e) =>
-              updateField("email", e.target.value)
-            }
-            className="w-full rounded-xl border border-gray-300 p-3 outline-none focus:border-primary"
-          />
-
-          {/* ADDRESS */}
-          <input
-            placeholder="Address"
-            value={form.address}
-            onChange={(e) =>
-              updateField("address", e.target.value)
-            }
-            className="w-full rounded-xl border border-gray-300 p-3 outline-none focus:border-primary"
-          />
-
-          {/* PURCHASE + OUTSTANDING */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-            <div>
-              <label className="mb-2 block text-sm font-medium">
-                Total Purchase
-              </label>
-
-              <input
-                type="number"
-                min="0"
-                placeholder="0"
-                value={
-                  form.totalPurchase === 0
-                    ? ""
-                    : form.totalPurchase
-                }
-                onChange={(e) =>
-                  updateField(
-                    "totalPurchase",
-                    e.target.value === ""
-                      ? 0
-                      : Number(e.target.value)
-                  )
-                }
-                className="w-full rounded-xl border border-gray-300 p-3 outline-none focus:border-primary"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium">
-                Outstanding Amount
-              </label>
-
-              <input
-                type="number"
-                min="0"
-                placeholder="0"
-                value={
-                  form.outstanding === 0
-                    ? ""
-                    : form.outstanding
-                }
-                onChange={(e) =>
-                  updateField(
-                    "outstanding",
-                    e.target.value === ""
-                      ? 0
-                      : Number(e.target.value)
-                  )
-                }
-                className="w-full rounded-xl border border-gray-300 p-3 outline-none focus:border-primary"
-              />
-            </div>
-
-          </div>
-
-          {/* PAYMENT STATUS */}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5"
+        >
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Payment Status
+            <label className="mb-2 block text-sm font-semibold">
+              Customer Name *
             </label>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
 
-              {(
-                [
-                  ["paid", "Paid"],
-                  ["pending", "Pending"],
-                  ["cancelled", "Cancelled"],
-                ] as [PaymentStatus, string][]
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() =>
-                    updateField(
-                      "paymentStatus",
-                      value
-                    )
-                  }
-                  className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${
-                    form.paymentStatus === value
-                      ? "border-primary bg-primary text-white"
-                      : "border-gray-300 bg-white hover:bg-gray-50"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-
+              <input
+                value={form.name}
+                onChange={(e) =>
+                  updateField(
+                    "name",
+                    e.target.value
+                  )
+                }
+                placeholder="Customer name"
+                className="w-full rounded-xl border border-border bg-surface-2 py-3 pl-10 pr-4 text-text outline-none focus:border-primary"
+              />
             </div>
           </div>
 
-          {/* BUTTONS */}
-          <div className="flex justify-end gap-3 pt-3">
+          <div>
+            <label className="mb-2 block text-sm font-semibold">
+              Phone Number *
+            </label>
 
+            <div className="relative">
+              <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+
+              <input
+                value={form.phone}
+                onChange={(e) =>
+                  updateField(
+                    "phone",
+                    e.target.value
+                  )
+                }
+                placeholder="+91 9876543210"
+                className="w-full rounded-xl border border-border bg-surface-2 py-3 pl-10 pr-4 text-text outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold">
+              Email
+            </label>
+
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) =>
+                  updateField(
+                    "email",
+                    e.target.value
+                  )
+                }
+                placeholder="customer@gmail.com"
+                className="w-full rounded-xl border border-border bg-surface-2 py-3 pl-10 pr-4 text-text outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold">
+              Address
+            </label>
+
+            <div className="relative">
+              <MapPin className="absolute left-3 top-4 h-4 w-4 text-text-secondary" />
+
+              <textarea
+                value={form.address}
+                onChange={(e) =>
+                  updateField(
+                    "address",
+                    e.target.value
+                  )
+                }
+                placeholder="Customer address"
+                rows={3}
+                className="w-full rounded-xl border border-border bg-surface-2 py-3 pl-10 pr-4 text-text outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+
+          {customer && (
+            <div className="grid gap-3 rounded-xl border border-border bg-surface-2 p-4 sm:grid-cols-2">
+              <div>
+                <p className="text-xs text-text-secondary">
+                  Total Purchase
+                </p>
+
+                <p className="font-bold">
+                  ₹
+                  {Number(
+                    customer.totalPurchase ||
+                      0
+                  ).toLocaleString(
+                    "en-IN"
+                  )}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-text-secondary">
+                  Pending Payment
+                </p>
+
+                <p className="font-bold text-yellow-500">
+                  ₹
+                  {Number(
+                    customer.outstanding ||
+                      0
+                  ).toLocaleString(
+                    "en-IN"
+                  )}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3 border-t border-border pt-5">
             <button
               type="button"
-              onClick={handleClose}
-              className="rounded-xl border border-gray-300 px-5 py-2 font-medium hover:bg-gray-50"
+              onClick={onClose}
+              className="rounded-xl border border-border px-5 py-2.5 font-semibold"
             >
               Cancel
             </button>
 
             <button
-              type="button"
-              onClick={handleSave}
-              className="rounded-xl bg-primary px-5 py-2 font-semibold text-white hover:bg-primary-dark"
+              type="submit"
+              className="rounded-xl bg-primary px-6 py-2.5 font-semibold text-white"
             >
-              Save Customer
+              {customer
+                ? "Update Customer"
+                : "Add Customer"}
             </button>
-
           </div>
-
-        </div>
+        </form>
       </div>
     </div>
   );

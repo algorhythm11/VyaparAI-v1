@@ -5,65 +5,79 @@ import {
 } from "@tanstack/react-query";
 
 import {
-  getCustomers,
   createCustomer,
-  updateCustomer,
   deleteCustomer,
+  getCustomers,
+  updateCustomer,
 } from "../api/customers";
 
-import type { Customer } from "../types/customer";
+import type {
+  CreateCustomerData,
+  UpdateCustomerData,
+} from "../api/customers";
 
-export function useCustomers() {
-  return useQuery<Customer[]>({
-    queryKey: ["customers"],
+export const CUSTOMER_QUERY_KEY = [
+  "customers",
+];
+
+export const useCustomers = () => {
+  return useQuery({
+    queryKey: CUSTOMER_QUERY_KEY,
     queryFn: getCustomers,
   });
-}
+};
 
-export function useCreateCustomer() {
+export const useCreateCustomer = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: createCustomer,
+    mutationFn: (
+      data: CreateCustomerData
+    ) => createCustomer(data),
+
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["customers"],
+        queryKey: CUSTOMER_QUERY_KEY,
       });
     },
   });
-}
+};
 
-export function useUpdateCustomer() {
+export const useUpdateCustomer = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({
-      id,
+      customerId,
       data,
     }: {
-      id: string | number;
-      data: Partial<Customer>;
-    }) => updateCustomer(String(id), data),
+      customerId: string;
+      data: UpdateCustomerData;
+    }) =>
+      updateCustomer(
+        customerId,
+        data
+      ),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["customers"],
+        queryKey: CUSTOMER_QUERY_KEY,
       });
     },
   });
-}
+};
 
-export function useDeleteCustomer() {
+export const useDeleteCustomer = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string | number) =>
-      deleteCustomer(String(id)),
+    mutationFn: (customerId: string) =>
+      deleteCustomer(customerId),
 
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: ["customers"],
+        queryKey: CUSTOMER_QUERY_KEY,
       });
     },
   });
-}
+};

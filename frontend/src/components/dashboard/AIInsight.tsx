@@ -26,7 +26,7 @@ export default function AIInsight() {
       setResponse("");
 
       const res = await api.post<AIResponse>(
-        "/api/ai/chat",
+        "/ai/chat",
         {
           prompt: question,
         }

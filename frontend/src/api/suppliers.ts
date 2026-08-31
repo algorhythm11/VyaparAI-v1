@@ -1,13 +1,13 @@
 import api from "./axios";
 
 export const getSuppliers = async () => {
-  const res = await api.get("/api/suppliers/");
+  const res = await api.get("/suppliers/");
   return res.data;
 };
 
 export const createSupplier = async (data: any) => {
   const res = await api.post(
-    "/api/suppliers/",
+    "/suppliers/",
     data
   );
 

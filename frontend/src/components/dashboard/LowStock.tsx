@@ -14,7 +14,7 @@ interface Product {
 
 async function getLowStock(): Promise<Product[]> {
   const response = await api.get<Product[]>(
-    "/api/inventory/low-stock"
+    "/inventory/low-stock"
   );
 
   if (!Array.isArray(response.data)) {
@@ -130,3 +130,4 @@ export default function LowStock() {
     </Card>
   );
 }
+

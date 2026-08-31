@@ -1,31 +1,36 @@
 import type { Customer } from "../types/customer";
 
-export const initialCustomers: Customer[] = [
+export const customerData: Customer[] = [
   {
     id: 1,
-    name: "Mohit Raj",
+    name: "Rahul Sharma",
     phone: "9876543210",
-    email: "mohit@example.com",
-    address: "Jaipur",
-    totalPurchase: 25000,
+    email: "rahul@gmail.com",
+    address: "Jaipur, Rajasthan",
+    totalPurchase: 15000,
     outstanding: 1200,
+    paymentStatus: "Pending",
   },
   {
     id: 2,
-    name: "Rahul Kumar",
-    phone: "9123456789",
-    email: "rahul@example.com",
-    address: "Delhi",
-    totalPurchase: 18000,
+    name: "Amit Kumar",
+    phone: "9876543211",
+    email: "amit@gmail.com",
+    address: "Jaipur, Rajasthan",
+    totalPurchase: 8500,
     outstanding: 0,
+    paymentStatus: "Paid",
   },
   {
     id: 3,
-    name: "Priya Sharma",
-    phone: "9988776655",
-    email: "priya@example.com",
-    address: "Mumbai",
-    totalPurchase: 42000,
+    name: "Priya Singh",
+    phone: "9876543212",
+    email: "priya@gmail.com",
+    address: "Jaipur, Rajasthan",
+    totalPurchase: 22000,
     outstanding: 3500,
+    paymentStatus: "Pending",
   },
 ];
+
+export default customerData;

@@ -8,6 +8,7 @@ from app.schemas.customer import (
 from app.services.customer import (
     create_customer,
     get_customers,
+    get_customer,
     update_customer,
     delete_customer,
 )
@@ -37,8 +38,27 @@ async def all_customers(
     current_user: str = Depends(get_current_user),
 ):
     return await get_customers(
-        current_user
+        current_user,
     )
+
+
+@router.get("/{customer_id}")
+async def one_customer(
+    customer_id: str,
+    current_user: str = Depends(get_current_user),
+):
+    customer = await get_customer(
+        customer_id,
+        current_user,
+    )
+
+    if not customer:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found",
+        )
+
+    return customer
 
 
 @router.put("/{customer_id}")

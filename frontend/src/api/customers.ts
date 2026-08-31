@@ -1,46 +1,64 @@
 import api from "./axios";
 import type { Customer } from "../types/customer";
 
-export const getCustomers = async (): Promise<Customer[]> => {
-  const res = await api.get("/api/customers/");
+export type { Customer };
 
-  return Array.isArray(res.data)
-    ? res.data
-    : [];
+export interface CreateCustomerData {
+  name: string;
+  phone: string;
+  email?: string;
+  address?: string;
+}
+
+export interface UpdateCustomerData {
+  name?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+}
+
+export const getCustomers = async (): Promise<Customer[]> => {
+  const response = await api.get<Customer[]>("/customers/");
+  return response.data;
 };
 
+export const getCustomer = async (
+  customerId: string,
+): Promise<Customer> => {
+  const response = await api.get<Customer>(
+    `/customers/${customerId}`,
+  );
+
+  return response.data;
+};
 
 export const createCustomer = async (
-  data: Omit<Customer, "id">
-) => {
-  const res = await api.post(
-    "/api/customers/",
-    data
+  data: CreateCustomerData,
+): Promise<Customer> => {
+  const response = await api.post<Customer>(
+    "/customers/",
+    data,
   );
 
-  return res.data;
+  return response.data;
 };
-
 
 export const updateCustomer = async (
-  id: string,
-  data: Partial<Customer>
-) => {
-  const res = await api.put(
-    `/api/customers/${id}`,
-    data
+  customerId: string,
+  data: UpdateCustomerData,
+): Promise<Customer> => {
+  const response = await api.put<Customer>(
+    `/customers/${customerId}`,
+    data,
   );
 
-  return res.data;
+  return response.data;
 };
 
-
 export const deleteCustomer = async (
-  id: string
-) => {
-  const res = await api.delete(
-    `/api/customers/${id}`
+  customerId: string,
+): Promise<void> => {
+  await api.delete(
+    `/customers/${customerId}`,
   );
-
-  return res.data;
 };
