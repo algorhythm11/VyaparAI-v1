@@ -30,20 +30,26 @@ from app.utils.security import (
 # AUTH ROUTER
 # ============================================================
 #
+# Axios base URL uses /api:
+#
+#   http://127.0.0.1:8000/api
+#
 # Frontend calls:
 #
-#   /auth/register
 #   /auth/login
+#   /auth/register
 #   /auth/google
-#   /auth/phone/send-otp
-#   /auth/phone/verify-otp
-#   /auth/forgot-password
-#   /auth/reset-password
 #
-# Therefore the prefix MUST be /auth.
+# Therefore the final backend routes are:
 #
+#   /api/auth/login
+#   /api/auth/register
+#   /api/auth/google
+#
+# ============================================================
+
 router = APIRouter(
-    prefix="/auth",
+    prefix="/api/auth",
     tags=["Authentication"],
 )
 
@@ -65,6 +71,7 @@ async def register(
             data.email,
             data.password,
         )
+
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
@@ -77,11 +84,7 @@ async def register(
             detail="User already exists",
         )
 
-    # --------------------------------------------------------
-    # Automatically log in after successful registration.
-    # This allows Create Account to go directly to dashboard.
-    # --------------------------------------------------------
-
+    # Automatically log in after registration.
     result = await login_user(
         data.email,
         data.password,
@@ -119,6 +122,7 @@ async def login(
             data.email,
             data.password,
         )
+
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
@@ -149,6 +153,12 @@ async def login(
 async def google_login(
     data: GoogleLoginSchema,
 ):
+    if not data.credential:
+        raise HTTPException(
+            status_code=400,
+            detail="Google credential is required",
+        )
+
     try:
         result = await login_with_google(
             data.credential
@@ -166,13 +176,11 @@ async def google_login(
             detail=str(exc),
         ) from exc
 
-    except Exception as exc:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=(
-                "Google authentication failed."
-            ),
-        ) from exc
+            detail="Google authentication failed",
+        )
 
     if not result:
         raise HTTPException(
@@ -283,12 +291,6 @@ async def forgot_password(
             detail=str(exc),
         ) from exc
 
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to process password reset request.",
-        ) from exc
-
     return {
         "message": (
             "If an account exists with this email, "
@@ -321,10 +323,7 @@ async def reset_password(
     if len(data.password) < 6:
         raise HTTPException(
             status_code=400,
-            detail=(
-                "Password must be at least "
-                "6 characters"
-            ),
+            detail="Password must be at least 6 characters",
         )
 
     success = await reset_user_password(
