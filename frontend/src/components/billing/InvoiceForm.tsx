@@ -32,7 +32,6 @@ interface FormItem {
 
 interface InvoiceFormProps {
   open: boolean;
-
   onClose: () => void;
 
   onSave: (data: {
@@ -50,11 +49,18 @@ interface InvoiceFormProps {
       price: number;
     }[];
 
+    // Complete original invoice total
     total: number;
 
+    // Amount customer wants to pay now
     initial_payment_amount: number;
+
+    // Actually received:
+    // Cash -> amount now
+    // Online -> 0 until Razorpay succeeds
     paid_amount: number;
 
+    // Remaining after current payment
     remaining_amount: number;
 
     payment_due_date?: string;
@@ -63,7 +69,10 @@ interface InvoiceFormProps {
 
     payment_method: PaymentMethod;
 
+    // Open Razorpay immediately
     openRazorpay: boolean;
+
+    // Razorpay should collect this amount
     razorpayAmount: number;
   }) => Promise<void> | void;
 }
@@ -88,17 +97,18 @@ const roundMoney = (
 const getAvailableStock = (
   product: Product
 ) => {
-  const item =
-    product as Product & {
-      stock?: number;
-      quantity?: number;
-    };
+  const item = product as Product & {
+    stock?: number;
+    quantity?: number;
+  };
 
-  const stock =
-    Number(item.stock);
+  const stock = Number(
+    item.stock
+  );
 
-  const quantity =
-    Number(item.quantity);
+  const quantity = Number(
+    item.quantity
+  );
 
   if (
     Number.isFinite(stock) &&
@@ -122,6 +132,10 @@ export default function InvoiceForm({
   onClose,
   onSave,
 }: InvoiceFormProps) {
+  // ==========================================================
+  // PRODUCTS
+  // ==========================================================
+
   const {
     data: products = [],
     isLoading: loadingProducts,
@@ -131,6 +145,10 @@ export default function InvoiceForm({
     queryFn: getProducts,
     enabled: open,
   });
+
+  // ==========================================================
+  // CUSTOMERS
+  // ==========================================================
 
   const {
     data: customers = [],
@@ -146,20 +164,30 @@ export default function InvoiceForm({
   // CUSTOMER
   // ==========================================================
 
-  const [customerId, setCustomerId] =
-    useState("");
+  const [
+    customerId,
+    setCustomerId,
+  ] = useState("");
 
-  const [customerName, setCustomerName] =
-    useState("");
+  const [
+    customerName,
+    setCustomerName,
+  ] = useState("");
 
-  const [customerPhone, setCustomerPhone] =
-    useState("");
+  const [
+    customerPhone,
+    setCustomerPhone,
+  ] = useState("");
 
-  const [customerEmail, setCustomerEmail] =
-    useState("");
+  const [
+    customerEmail,
+    setCustomerEmail,
+  ] = useState("");
 
-  const [customerAddress, setCustomerAddress] =
-    useState("");
+  const [
+    customerAddress,
+    setCustomerAddress,
+  ] = useState("");
 
   // ==========================================================
   // PRODUCTS
@@ -174,29 +202,28 @@ export default function InvoiceForm({
   // PAYMENT
   // ==========================================================
 
-  /*
-   * THIS IS THE AMOUNT CUSTOMER WILL PAY NOW.
-   */
-  const [amountNow, setAmountNow] =
-    useState("0");
+  // Amount customer wants to pay NOW
+  const [
+    amountNow,
+    setAmountNow,
+  ] = useState("0");
 
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>(
-      "Cash"
-    );
+  const [
+    paymentMethod,
+    setPaymentMethod,
+  ] = useState<PaymentMethod>(
+    "Cash"
+  );
 
   const [
     paymentDueDate,
     setPaymentDueDate,
   ] = useState("");
 
-  const [status, setStatus] =
-    useState<InvoiceStatus>(
-      "Pending"
-    );
-
-  const [saving, setSaving] =
-    useState(false);
+  const [
+    saving,
+    setSaving,
+  ] = useState(false);
 
   // ==========================================================
   // RESET
@@ -224,8 +251,6 @@ export default function InvoiceForm({
     );
 
     setPaymentDueDate("");
-
-    
 
     setSaving(false);
   }, [open]);
@@ -288,47 +313,20 @@ export default function InvoiceForm({
   // REMAINING
   // ==========================================================
 
-  const remaining = useMemo(() => {
-    return roundMoney(
-      Math.max(
-        0,
-        total -
-          payingNow
-      )
-    );
-  }, [
-    total,
-    payingNow,
-  ]);
-
-  // ==========================================================
-  // STATUS
-  // ==========================================================
-
-  useEffect(() => {
-    /*
-     * Online payment is NOT received until Razorpay succeeds.
-     */
-
-    if (
-      paymentMethod !==
-      "Cash"
-    ) {
-      setStatus(
-        "Pending"
-      );
-      return;
-    }
-
-    setStatus(
-      remaining <= 0
-        ? "Paid"
-        : "Pending"
-    );
-  }, [
-    paymentMethod,
-    remaining,
-  ]);
+  const remaining = useMemo(
+    () =>
+      roundMoney(
+        Math.max(
+          0,
+          total -
+            payingNow
+        )
+      ),
+    [
+      total,
+      payingNow,
+    ]
+  );
 
   // ==========================================================
   // CUSTOMER SELECT
@@ -337,15 +335,11 @@ export default function InvoiceForm({
   const selectCustomer = (
     id: string
   ) => {
-    setCustomerId(
-      id
-    );
+    setCustomerId(id);
 
     const customer =
       customers.find(
-        (
-          item
-        ) =>
+        (item) =>
           String(
             item.id
           ) ===
@@ -353,27 +347,27 @@ export default function InvoiceForm({
       );
 
     if (!customer) {
+      setCustomerName("");
+      setCustomerPhone("");
+      setCustomerEmail("");
+      setCustomerAddress("");
       return;
     }
 
     setCustomerName(
-      customer.name ??
-        ""
+      customer.name ?? ""
     );
 
     setCustomerPhone(
-      customer.phone ??
-        ""
+      customer.phone ?? ""
     );
 
     setCustomerEmail(
-      customer.email ??
-        ""
+      customer.email ?? ""
     );
 
     setCustomerAddress(
-      customer.address ??
-        ""
+      customer.address ?? ""
     );
   };
 
@@ -383,22 +377,22 @@ export default function InvoiceForm({
 
   const addItem = () => {
     setItems(
-      (
-        current
-      ) => [
+      (current) => [
         ...current,
         emptyItem(),
       ]
     );
   };
 
+  // ==========================================================
+  // REMOVE ITEM
+  // ==========================================================
+
   const removeItem = (
     index: number
   ) => {
     setItems(
-      (
-        current
-      ) => {
+      (current) => {
         const updated =
           current.filter(
             (
@@ -410,15 +404,13 @@ export default function InvoiceForm({
 
         return updated.length
           ? updated
-          : [
-              emptyItem(),
-            ];
+          : [emptyItem()];
       }
     );
   };
 
   // ==========================================================
-  // PRODUCT
+  // SELECT PRODUCT
   // ==========================================================
 
   const selectProduct = (
@@ -427,21 +419,15 @@ export default function InvoiceForm({
   ) => {
     const selected =
       products.find(
-        (
-          product
-        ) =>
+        (product) =>
           String(
             product.id
           ) ===
-          String(
-            productId
-          )
+          String(productId)
       );
 
     setItems(
-      (
-        current
-      ) =>
+      (current) =>
         current.map(
           (
             item,
@@ -488,9 +474,7 @@ export default function InvoiceForm({
     }
 
     setItems(
-      (
-        current
-      ) =>
+      (current) =>
         current.map(
           (
             item,
@@ -525,9 +509,7 @@ export default function InvoiceForm({
     }
 
     setItems(
-      (
-        current
-      ) =>
+      (current) =>
         current.map(
           (
             item,
@@ -536,8 +518,7 @@ export default function InvoiceForm({
             i === index
               ? {
                   ...item,
-                  price:
-                    value,
+                  price: value,
                 }
               : item
         )
@@ -545,25 +526,11 @@ export default function InvoiceForm({
   };
 
   // ==========================================================
-  // PAY FULL AMOUNT BUTTON
-  //
-  // IMPORTANT:
-  // This is NOT a permanent selection.
-  //
-  // It simply fills the amount field.
-  //
-  // Example:
-  //
-  // click -> 3000
-  // type  -> 1000
-  //
-  // remaining automatically becomes 2000.
+  // PAY FULL AMOUNT
   // ==========================================================
 
   const fillFullAmount = () => {
-    if (
-      total <= 0
-    ) {
+    if (total <= 0) {
       return;
     }
 
@@ -582,360 +549,369 @@ export default function InvoiceForm({
     setPaymentMethod(
       method
     );
-
-    if (
-      method ===
-      "Cash"
-    ) {
-      setStatus(
-        remaining <= 0
-          ? "Paid"
-          : "Pending"
-      );
-    } else {
-      setStatus(
-        "Pending"
-      );
-    }
   };
 
   // ==========================================================
   // SAVE
   // ==========================================================
 
-  const handleSave =
-    async () => {
-      // ------------------------------------------------------
-      // CUSTOMER
-      // ------------------------------------------------------
+  const handleSave = async () => {
+    // --------------------------------------------------------
+    // CUSTOMER
+    // --------------------------------------------------------
 
-      if (
-        !customerId.trim()
-      ) {
-        alert(
-          "Please select a customer."
-        );
-        return;
-      }
+    if (
+      !customerId.trim()
+    ) {
+      alert(
+        "Please select a customer."
+      );
+      return;
+    }
 
-      if (
-        !customerPhone.trim()
-      ) {
-        alert(
-          "Customer phone number is required."
-        );
-        return;
-      }
+    if (
+      !customerName.trim()
+    ) {
+      alert(
+        "Customer name is required."
+      );
+      return;
+    }
 
-      if (
-        !/^\d{10}$/.test(
-          customerPhone.trim()
-        )
-      ) {
-        alert(
-          "Please enter a valid 10 digit phone number."
-        );
-        return;
-      }
+    if (
+      !customerPhone.trim()
+    ) {
+      alert(
+        "Customer phone number is required."
+      );
+      return;
+    }
 
-      // ------------------------------------------------------
-      // ITEMS
-      // ------------------------------------------------------
+    if (
+      !/^\d{10}$/.test(
+        customerPhone.trim()
+      )
+    ) {
+      alert(
+        "Please enter a valid 10 digit phone number."
+      );
+      return;
+    }
 
-      const validItems =
-        items.filter(
-          (
-            item
-          ) =>
-            item.productId.trim() !==
-            ""
-        );
+    // --------------------------------------------------------
+    // ITEMS
+    // --------------------------------------------------------
 
-      if (
-        validItems.length ===
-        0
-      ) {
-        alert(
-          "Please select at least one product."
-        );
-        return;
-      }
-
-      for (
-        const item of validItems
-      ) {
-        const product =
-          products.find(
-            (
-              p
-            ) =>
-              String(
-                p.id
-              ) ===
-              String(
-                item.productId
-              )
-          );
-
-        if (!product) {
-          alert(
-            "Selected product was not found."
-          );
-          return;
-        }
-
-        const quantity =
-          Number(
-            item.quantity
-          );
-
-        const price =
-          Number(
-            item.price
-          );
-
-        if (
-          !Number.isInteger(
-            quantity
-          ) ||
-          quantity <= 0
-        ) {
-          alert(
-            `Invalid quantity for ${product.name}.`
-          );
-          return;
-        }
-
-        const stock =
-          getAvailableStock(
-            product
-          );
-
-        if (
-          quantity >
-          stock
-        ) {
-          alert(
-            `${product.name} has only ${stock} unit(s) available. Requested: ${quantity}.`
-          );
-          return;
-        }
-
-        if (
-          !Number.isFinite(
-            price
-          ) ||
-          price < 0
-        ) {
-          alert(
-            `Invalid price for ${product.name}.`
-          );
-          return;
-        }
-      }
-
-      // ------------------------------------------------------
-      // TOTAL
-      // ------------------------------------------------------
-
-      if (
-        total <= 0
-      ) {
-        alert(
-          "Invoice total must be greater than ₹0."
-        );
-        return;
-      }
-
-      // ------------------------------------------------------
-      // PAYMENT NOW
-      // ------------------------------------------------------
-
-      if (
-        payingNow <= 0
-      ) {
-        alert(
-          "Enter the amount the customer wants to pay now."
-        );
-        return;
-      }
-
-      if (
-        payingNow >
-        total
-      ) {
-        alert(
-          "Pay Now amount cannot be greater than the invoice total."
-        );
-        return;
-      }
-
-      // ------------------------------------------------------
-      // DUE DATE
-      // ------------------------------------------------------
-
-      if (
-        remaining > 0 &&
-        !paymentDueDate
-      ) {
-        alert(
-          "Please select the date when the customer will pay the remaining amount."
-        );
-        return;
-      }
-
-      // ------------------------------------------------------
-      // ONLINE
-      // ------------------------------------------------------
-
-      const isOnline =
-        paymentMethod !==
-        "Cash";
-
-      /*
-       * CASH:
-       * customer has already given this money.
-       *
-       * ONLINE:
-       * customer has NOT given this money yet.
-       * Razorpay will collect it after invoice creation.
-       */
-
-      const paidAmount =
-        isOnline
-          ? 0
-          : payingNow;
-
-      const finalStatus:
-        InvoiceStatus =
-        isOnline
-          ? "Pending"
-          : remaining <=
-              0
-          ? "Paid"
-          : "Pending";
-
-      const invoiceData = {
-        customer:
-          customerName.trim(),
-
-        customer_id:
-          customerId.trim(),
-
-        customer_phone:
-          customerPhone.trim(),
-
-        customer_email:
-          customerEmail.trim() ||
-          undefined,
-
-        customer_address:
-          customerAddress.trim() ||
-          undefined,
-
-        items:
-          validItems.map(
-            (
-              item
-            ) => ({
-              product:
-                item.product,
-
-              product_id:
-                String(
-                  item.productId
-                ),
-
-              quantity:
-                Number(
-                  item.quantity
-                ),
-
-              price:
-                Number(
-                  item.price
-                ),
-            })
-          ),
-
-        total:
-          roundMoney(
-            total
-          ),
-
-        initial_payment_amount:
-          roundMoney(
-            payingNow
-          ),
-
-        paid_amount:
-          roundMoney(
-            paidAmount
-          ),
-
-        remaining_amount:
-          roundMoney(
-            isOnline
-              ? total
-              : remaining
-          ),
-
-        outstanding:
-          roundMoney(
-            isOnline
-              ? total
-              : remaining
-          ),
-
-        payment_due_date:
-          remaining > 0
-            ? paymentDueDate
-            : undefined,
-
-        status:
-          finalStatus,
-
-        payment_method:
-          paymentMethod,
-
-        openRazorpay:
-          isOnline,
-
-        razorpayAmount:
-          isOnline
-            ? roundMoney(
-                payingNow
-              )
-            : 0,
-      };
-
-      console.log(
-        "FINAL INVOICE DATA:",
-        invoiceData
+    const validItems =
+      items.filter(
+        (item) =>
+          item.productId.trim() !==
+          ""
       );
 
-      try {
-        setSaving(true);
+    if (
+      validItems.length ===
+      0
+    ) {
+      alert(
+        "Please select at least one product."
+      );
+      return;
+    }
 
-        await onSave(
-          invoiceData
+    // --------------------------------------------------------
+    // VALIDATE ITEMS
+    // --------------------------------------------------------
+
+    for (
+      const item of validItems
+    ) {
+      const product =
+        products.find(
+          (p) =>
+            String(
+              p.id
+            ) ===
+            String(
+              item.productId
+            )
         );
-      } catch (
-        error
-      ) {
-        console.error(
-          "Invoice save error:",
-          error
+
+      if (!product) {
+        alert(
+          "Selected product was not found."
         );
-        throw error;
-      } finally {
-        setSaving(false);
+        return;
       }
+
+      const quantity =
+        Number(
+          item.quantity
+        );
+
+      const price =
+        Number(
+          item.price
+        );
+
+      if (
+        !Number.isInteger(
+          quantity
+        ) ||
+        quantity <= 0
+      ) {
+        alert(
+          `Invalid quantity for ${product.name}.`
+        );
+        return;
+      }
+
+      const stock =
+        getAvailableStock(
+          product
+        );
+
+      if (
+        quantity >
+        stock
+      ) {
+        alert(
+          `${product.name} has only ${stock} unit(s) available. Requested: ${quantity}.`
+        );
+        return;
+      }
+
+      if (
+        !Number.isFinite(
+          price
+        ) ||
+        price < 0
+      ) {
+        alert(
+          `Invalid price for ${product.name}.`
+        );
+        return;
+      }
+    }
+
+    // --------------------------------------------------------
+    // TOTAL
+    // --------------------------------------------------------
+
+    if (total <= 0) {
+      alert(
+        "Invoice total must be greater than ₹0."
+      );
+      return;
+    }
+
+    // --------------------------------------------------------
+    // PAY NOW
+    // --------------------------------------------------------
+
+    if (payingNow <= 0) {
+      alert(
+        "Enter the amount the customer wants to pay now."
+      );
+      return;
+    }
+
+    if (
+      payingNow >
+      total
+    ) {
+      alert(
+        "Pay Now amount cannot be greater than the invoice total."
+      );
+      return;
+    }
+
+    // --------------------------------------------------------
+    // DUE DATE
+    // --------------------------------------------------------
+
+    if (
+      remaining > 0 &&
+      !paymentDueDate
+    ) {
+      alert(
+        "Please select the date when the customer will pay the remaining amount."
+      );
+      return;
+    }
+
+    // --------------------------------------------------------
+    // PAYMENT
+    // --------------------------------------------------------
+
+    const isOnline =
+      paymentMethod !==
+      "Cash";
+
+    /*
+     * Cash:
+     *   Customer has already handed over the money.
+     *
+     * Online:
+     *   Customer has NOT paid yet.
+     *   Razorpay will collect payingNow.
+     */
+
+    const paidAmount =
+      isOnline
+        ? 0
+        : payingNow;
+
+    const finalStatus: InvoiceStatus =
+      !isOnline &&
+      remaining <= 0
+        ? "Paid"
+        : "Pending";
+
+    // --------------------------------------------------------
+    // INVOICE DATA
+    // --------------------------------------------------------
+
+    const invoiceData = {
+      customer:
+        customerName.trim(),
+
+      customer_id:
+        customerId.trim(),
+
+      customer_phone:
+        customerPhone.trim(),
+
+      customer_email:
+        customerEmail.trim() ||
+        undefined,
+
+      customer_address:
+        customerAddress.trim() ||
+        undefined,
+
+      items:
+        validItems.map(
+          (item) => ({
+            product:
+              item.product,
+
+            product_id:
+              String(
+                item.productId
+              ),
+
+            quantity:
+              Number(
+                item.quantity
+              ),
+
+            price:
+              Number(
+                item.price
+              ),
+          })
+        ),
+
+      // ORIGINAL FULL BILL
+      total:
+        roundMoney(
+          total
+        ),
+
+      // CUSTOMER WANTS TO PAY THIS NOW
+      initial_payment_amount:
+        roundMoney(
+          payingNow
+        ),
+
+      // ACTUALLY RECEIVED
+      paid_amount:
+        roundMoney(
+          paidAmount
+        ),
+
+      // FOR CASH:
+      // total - cash received
+      //
+      // FOR ONLINE:
+      // full invoice is still pending
+      // until Razorpay verification.
+      remaining_amount:
+        roundMoney(
+          isOnline
+            ? total
+            : remaining
+        ),
+
+      outstanding:
+        roundMoney(
+          isOnline
+            ? total
+            : remaining
+        ),
+
+      payment_due_date:
+        remaining > 0
+          ? paymentDueDate
+          : undefined,
+
+      status:
+        finalStatus,
+
+      payment_method:
+        paymentMethod,
+
+      openRazorpay:
+        isOnline,
+
+      // IMPORTANT:
+      // Razorpay collects ONLY the amount
+      // customer selected to pay NOW.
+      razorpayAmount:
+        isOnline
+          ? roundMoney(
+              payingNow
+            )
+          : 0,
     };
+
+    console.log(
+      "FINAL INVOICE DATA:",
+      invoiceData
+    );
+
+    try {
+      setSaving(true);
+
+      await onSave(
+        invoiceData
+      );
+    } catch (
+      error
+    ) {
+      console.error(
+        "Invoice save error:",
+        error
+      );
+
+      throw error;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ==========================================================
+  // CLOSED
+  // ==========================================================
 
   if (!open) {
     return null;
   }
+
+  // ==========================================================
+  // UI
+  // ==========================================================
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -958,12 +934,8 @@ export default function InvoiceForm({
 
           <button
             type="button"
-            onClick={
-              onClose
-            }
-            disabled={
-              saving
-            }
+            onClick={onClose}
+            disabled={saving}
             className="rounded-lg p-2 text-text-secondary hover:bg-surface-2 disabled:opacity-50"
           >
             <X className="h-6 w-6" />
@@ -990,9 +962,7 @@ export default function InvoiceForm({
             </label>
 
             <select
-              value={
-                customerId
-              }
+              value={customerId}
               disabled={
                 loadingCustomers ||
                 customers.length ===
@@ -1020,6 +990,7 @@ export default function InvoiceForm({
                 (
                   customer
                 ) => (
+
                   <option
                     key={String(
                       customer.id
@@ -1028,10 +999,15 @@ export default function InvoiceForm({
                       customer.id
                     )}
                   >
-                    {customer.name}{" "}
+                    {
+                      customer.name
+                    }{" "}
                     —{" "}
-                    {customer.phone}
+                    {
+                      customer.phone
+                    }
                   </option>
+
                 )
               )}
 
@@ -1040,7 +1016,7 @@ export default function InvoiceForm({
           </div>
 
           {customersError && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            <p className="mb-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">
               Unable to load customers.
             </p>
           )}
@@ -1048,36 +1024,28 @@ export default function InvoiceForm({
           <div className="grid gap-4 md:grid-cols-2">
 
             <input
-              value={
-                customerName
-              }
+              value={customerName}
               readOnly
               placeholder="Customer name"
               className="w-full rounded-xl border border-border bg-surface-2 px-4 py-3"
             />
 
             <input
-              value={
-                customerPhone
-              }
+              value={customerPhone}
               readOnly
               placeholder="Phone"
               className="w-full rounded-xl border border-border bg-surface-2 px-4 py-3"
             />
 
             <input
-              value={
-                customerEmail
-              }
+              value={customerEmail}
               readOnly
               placeholder="Email"
               className="w-full rounded-xl border border-border bg-surface-2 px-4 py-3"
             />
 
             <input
-              value={
-                customerAddress
-              }
+              value={customerAddress}
               readOnly
               placeholder="Address"
               className="w-full rounded-xl border border-border bg-surface-2 px-4 py-3"
@@ -1127,9 +1095,7 @@ export default function InvoiceForm({
 
                 const product =
                   products.find(
-                    (
-                      p
-                    ) =>
+                    (p) =>
                       String(
                         p.id
                       ) ===
@@ -1153,6 +1119,7 @@ export default function InvoiceForm({
                   price;
 
                 return (
+
                   <div
                     key={index}
                     className="rounded-2xl border border-border bg-surface-2 p-5"
@@ -1177,11 +1144,8 @@ export default function InvoiceForm({
                         }
                         className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                       >
-
                         <Trash2 className="h-4 w-4" />
-
                         Remove
-
                       </button>
 
                     </div>
@@ -1226,6 +1190,7 @@ export default function InvoiceForm({
                                 );
 
                               return (
+
                                 <option
                                   key={String(
                                     p.id
@@ -1251,6 +1216,7 @@ export default function InvoiceForm({
                                   | Stock:{" "}
                                   {stock}
                                 </option>
+
                               );
                             }
                           )}
@@ -1348,6 +1314,7 @@ export default function InvoiceForm({
                     </div>
 
                   </div>
+
                 );
               }
             )}
@@ -1356,12 +1323,8 @@ export default function InvoiceForm({
 
           <button
             type="button"
-            onClick={
-              addItem
-            }
-            disabled={
-              saving
-            }
+            onClick={addItem}
+            disabled={saving}
             className="mt-4 flex items-center gap-2 rounded-xl border border-primary px-4 py-2.5 font-semibold text-primary hover:bg-primary/10"
           >
             <Plus className="h-4 w-4" />
@@ -1370,15 +1333,13 @@ export default function InvoiceForm({
 
         </section>
 
-        {/* PAYMENT */}
+        {/* PAYMENT SUMMARY */}
 
         <section className="mb-7 rounded-2xl border border-border bg-surface-2 p-5">
 
           <h3 className="mb-5 text-lg font-semibold">
             Payment Summary
           </h3>
-
-          {/* TOTAL */}
 
           <div className="flex items-center justify-between">
 
@@ -1394,8 +1355,6 @@ export default function InvoiceForm({
             </span>
 
           </div>
-
-          {/* PAY NOW */}
 
           <div className="mt-5">
 
@@ -1424,9 +1383,7 @@ export default function InvoiceForm({
                   <input
                     type="number"
                     min="0"
-                    max={
-                      total
-                    }
+                    max={total}
                     step="0.01"
                     value={
                       amountNow
@@ -1447,8 +1404,6 @@ export default function InvoiceForm({
               </div>
 
             </div>
-
-            {/* FULL BUTTON */}
 
             <div className="mt-3 flex justify-end">
 
@@ -1515,7 +1470,9 @@ export default function InvoiceForm({
                 min={
                   new Date()
                     .toISOString()
-                    .split("T")[0]
+                    .split(
+                      "T"
+                    )[0]
                 }
                 onChange={(e) =>
                   setPaymentDueDate(
@@ -1590,7 +1547,7 @@ export default function InvoiceForm({
 
               <p className="mt-1 text-sm text-blue-700">
                 After clicking Create Invoice, Razorpay will open automatically for:
-                {" ₹"}
+                ₹
                 {payingNow.toLocaleString(
                   "en-IN"
                 )}
@@ -1613,6 +1570,7 @@ export default function InvoiceForm({
           <div className="grid gap-5 md:grid-cols-3">
 
             <div>
+
               <p className="text-sm opacity-80">
                 Invoice Total
               </p>
@@ -1623,9 +1581,11 @@ export default function InvoiceForm({
                   "en-IN"
                 )}
               </p>
+
             </div>
 
             <div>
+
               <p className="text-sm opacity-80">
                 Pay Now
               </p>
@@ -1636,9 +1596,11 @@ export default function InvoiceForm({
                   "en-IN"
                 )}
               </p>
+
             </div>
 
             <div>
+
               <p className="text-sm opacity-80">
                 Remaining
               </p>
@@ -1649,6 +1611,7 @@ export default function InvoiceForm({
                   "en-IN"
                 )}
               </p>
+
             </div>
 
           </div>
@@ -1661,9 +1624,7 @@ export default function InvoiceForm({
 
           <button
             type="button"
-            onClick={
-              onClose
-            }
+            onClick={onClose}
             disabled={
               saving
             }
@@ -1704,6 +1665,7 @@ export default function InvoiceForm({
         </div>
 
       </div>
+
     </div>
   );
 }
