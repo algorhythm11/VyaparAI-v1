@@ -29,36 +29,55 @@ app = FastAPI(
 # CORS
 # ============================================================
 
-# Stable production frontend
-PRODUCTION_FRONTEND = (
-    "https://vyapar-ai-ruby.vercel.app"
-)
-
-# Vercel deployment / main-branch URLs
-VERCEL_FRONTEND_ORIGINS = [
-    PRODUCTION_FRONTEND,
-    "https://vyapar-ai-git-main-mrking7979s-projects.vercel.app",
-    "https://vyapar-iu1yo11hq-mrking7979s-projects.vercel.app",
-]
-
-# Local development
-LOCAL_FRONTEND_ORIGINS = [
+ALLOWED_ORIGINS = [
+    # Local development
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+
+    # Production Vercel domain
+    "https://vyapar-ai-ruby.vercel.app",
+
+    # Vercel project domain
+    "https://vyapar-ai-tzzv.vercel.app",
 ]
 
-ALLOWED_ORIGINS = (
-    VERCEL_FRONTEND_ORIGINS
-    + LOCAL_FRONTEND_ORIGINS
+# Vercel generated deployment URLs.
+#
+# Example:
+# https://vyapar-iu1yo11hq-mrking7979s-projects.vercel.app
+#
+# Example:
+# https://vyapar-lnw3ba2up-mrking7979s-projects.vercel.app
+#
+VERCEL_ORIGIN_REGEX = (
+    r"^https://vyapar-[a-z0-9]+-mrking7979s-projects\.vercel\.app$"
 )
+
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=VERCEL_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ============================================================
+# GOOGLE POPUP / COOP COMPATIBILITY
+# ============================================================
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+
+    # Helps Google Identity Services popup communication.
+    response.headers["Cross-Origin-Opener-Policy"] = (
+        "same-origin-allow-popups"
+    )
+
+    return response
 
 
 # ============================================================

@@ -1,119 +1,216 @@
 import api from "./axios";
 
-export interface RegisterData {
-  name: string;
-  email: string;
-  password: string;
-}
 
-export interface LoginData {
-  email: string;
-  password: string;
-}
+// ============================================================
+// TYPES
+// ============================================================
 
 export interface UserData {
-  name: string;
-  email?: string | null;
-  phone?: string | null;
+  id?: string;
+  _id?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  role?: string;
 }
 
 export interface AuthResponse {
   access_token: string;
-  token_type: string;
-  user: UserData;
+  token_type?: string;
+  user?: UserData;
 }
 
-// Register
-export const registerUser = async (
-  data: RegisterData
-) => {
-  const response = await api.post(
-    "/auth/register",
-    data
-  );
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
+
+// ============================================================
+// LOGIN
+// ============================================================
+
+export async function loginUser(
+  data: LoginPayload
+): Promise<AuthResponse> {
+
+  const response =
+    await api.post<AuthResponse>(
+      "/auth/login",
+      {
+        email:
+          data.email.trim().toLowerCase(),
+
+        password:
+          data.password,
+      }
+    );
 
   return response.data;
-};
+}
 
-// Email + password login
-export const loginUser = async (
-  data: LoginData
-): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>(
-    "/auth/login",
-    data
-  );
+
+// ============================================================
+// REGISTER
+// ============================================================
+
+export async function registerUser(
+  data: RegisterPayload
+): Promise<AuthResponse> {
+
+  const name =
+    data.name.trim();
+
+  const email =
+    data.email.trim().toLowerCase();
+
+  if (!name) {
+    throw new Error(
+      "Name is required."
+    );
+  }
+
+  if (
+    !email.endsWith("@gmail.com")
+  ) {
+    throw new Error(
+      "Only @gmail.com email addresses are allowed."
+    );
+  }
+
+  if (!data.password) {
+    throw new Error(
+      "Password is required."
+    );
+  }
+
+  const response =
+    await api.post<AuthResponse>(
+      "/auth/register",
+      {
+        name,
+        email,
+        password:
+          data.password,
+      }
+    );
 
   return response.data;
-};
+}
 
-// Google Sign-In
-export const loginWithGoogle = async (
+
+// ============================================================
+// GOOGLE LOGIN / REGISTER
+// ============================================================
+
+export async function googleLogin(
   credential: string
-): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>(
-    "/auth/google",
-    { credential }
-  );
+): Promise<AuthResponse> {
+
+  if (!credential) {
+    throw new Error(
+      "Google credential is missing."
+    );
+  }
+
+  const response =
+    await api.post<AuthResponse>(
+      "/auth/google",
+      {
+        credential,
+      }
+    );
 
   return response.data;
-};
+}
 
-// Phone OTP - send
-export const sendPhoneOTP = async (
-  phone: string
-) => {
-  const response = await api.post(
-    "/auth/phone/send-otp",
-    { phone }
-  );
 
-  return response.data as {
-    message: string;
-    phone: string;
-  };
-};
+// ============================================================
+// FORGOT PASSWORD
+//
+// Existing ForgotPasswordPage calls:
+// forgotPassword(email)
+// ============================================================
 
-// Phone OTP - verify
-export const verifyPhoneOTP = async (
-  phone: string,
-  otp: string
-): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>(
-    "/auth/phone/verify-otp",
-    { phone, otp }
-  );
-
-  return response.data;
-};
-
-// Forgot Password
-export const forgotPassword = async (
+export async function forgotPassword(
   email: string
-) => {
-  const response = await api.post(
-    "/auth/forgot-password",
-    {
-      email,
-    }
-  );
+) {
+
+  const cleanEmail =
+    email.trim().toLowerCase();
+
+  if (!cleanEmail) {
+    throw new Error(
+      "Email is required."
+    );
+  }
+
+  if (
+    !cleanEmail.endsWith("@gmail.com")
+  ) {
+    throw new Error(
+      "Only @gmail.com email addresses are allowed."
+    );
+  }
+
+  const response =
+    await api.post(
+      "/auth/forgot-password",
+      {
+        email: cleanEmail,
+      }
+    );
 
   return response.data;
-};
+}
 
-// Reset Password
-export const resetPassword = async (
+
+// ============================================================
+// RESET PASSWORD
+//
+// Existing ResetPasswordPage calls:
+// resetPassword(token, password)
+// ============================================================
+
+export async function resetPassword(
   token: string,
   password: string
-) => {
-  const response = await api.post(
-    "/auth/reset-password",
-    {
-      token,
-      password,
-    }
-  );
+) {
+
+  if (!token) {
+    throw new Error(
+      "Reset token is required."
+    );
+  }
+
+  if (!password) {
+    throw new Error(
+      "New password is required."
+    );
+  }
+
+  if (
+    password.length < 6
+  ) {
+    throw new Error(
+      "Password must be at least 6 characters."
+    );
+  }
+
+  const response =
+    await api.post(
+      "/auth/reset-password",
+      {
+        token,
+        password,
+      }
+    );
 
   return response.data;
-};
-
+}
