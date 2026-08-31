@@ -1,5 +1,10 @@
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 
@@ -14,7 +19,7 @@ from app.routers.ai import router as ai_router
 
 
 # ============================================================
-# APP
+# APPLICATION
 # ============================================================
 
 app = FastAPI(
@@ -28,82 +33,68 @@ app = FastAPI(
 # ============================================================
 # CORS
 # ============================================================
-
-ALLOWED_ORIGINS = [
-    # Local development
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-
-    # Production Vercel domain
-    "https://vyapar-ai-ruby.vercel.app",
-
-    # Vercel project domain
-    "https://vyapar-ai-tzzv.vercel.app",
-]
-
-# Vercel generated deployment URLs.
 #
-# Example:
-# https://vyapar-iu1yo11hq-mrking7979s-projects.vercel.app
+# Production is same-origin when using Docker:
 #
-# Example:
-# https://vyapar-lnw3ba2up-mrking7979s-projects.vercel.app
+#   React + FastAPI
+#   same Render domain
 #
-VERCEL_ORIGIN_REGEX = (
-    r"^https://vyapar-[a-z0-9]+-mrking7979s-projects\.vercel\.app$"
-)
-
+# Therefore production does not depend on CORS.
+#
+# These localhost origins are kept for local development.
+#
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_origin_regex=VERCEL_ORIGIN_REGEX,
+
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+
     allow_credentials=True,
+
     allow_methods=["*"],
+
     allow_headers=["*"],
 )
 
 
 # ============================================================
-# GOOGLE POPUP / COOP COMPATIBILITY
+# API ROUTERS
 # ============================================================
 
-@app.middleware("http")
-async def add_security_headers(request, call_next):
-    response = await call_next(request)
+app.include_router(
+    auth_router
+)
 
-    # Helps Google Identity Services popup communication.
-    response.headers["Cross-Origin-Opener-Policy"] = (
-        "same-origin-allow-popups"
-    )
+app.include_router(
+    inventory_router
+)
 
-    return response
+app.include_router(
+    customers_router
+)
 
+app.include_router(
+    suppliers_router
+)
 
-# ============================================================
-# ROUTERS
-# ============================================================
+app.include_router(
+    billing_router
+)
 
-app.include_router(auth_router)
-app.include_router(inventory_router)
-app.include_router(customers_router)
-app.include_router(suppliers_router)
-app.include_router(billing_router)
-app.include_router(dashboard_router)
-app.include_router(reports_router)
-app.include_router(ai_router)
+app.include_router(
+    dashboard_router
+)
 
+app.include_router(
+    reports_router
+)
 
-# ============================================================
-# ROOT
-# ============================================================
-
-@app.get("/")
-async def root():
-    return {
-        "message": "VyaparAI Backend Running",
-        "version": "1.0.0",
-    }
+app.include_router(
+    ai_router
+)
 
 
 # ============================================================
@@ -113,5 +104,109 @@ async def root():
 @app.get("/health")
 async def health():
     return {
-        "status": "healthy",
+        "status": "healthy"
     }
+
+
+# ============================================================
+# ROOT
+# ============================================================
+
+@app.get("/")
+async def root():
+    return FileResponse(
+        get_index_file()
+    )
+
+
+# ============================================================
+# FRONTEND PATHS
+# ============================================================
+
+FRONTEND_DIST = (
+    Path(__file__)
+    .resolve()
+    .parents[2]
+    / "frontend"
+    / "dist"
+)
+
+
+def get_index_file() -> str:
+    index_file = (
+        FRONTEND_DIST
+        / "index.html"
+    )
+
+    if not index_file.exists():
+        raise FileNotFoundError(
+            "frontend/dist/index.html was not found. "
+            "Run the frontend build before starting production."
+        )
+
+    return str(index_file)
+
+
+# ============================================================
+# STATIC ASSETS
+# ============================================================
+
+ASSETS_DIR = (
+    FRONTEND_DIST
+    / "assets"
+)
+
+if ASSETS_DIR.exists():
+
+    app.mount(
+        "/assets",
+        StaticFiles(
+            directory=str(
+                ASSETS_DIR
+            )
+        ),
+        name="assets",
+    )
+
+
+# ============================================================
+# SPA FALLBACK
+# ============================================================
+#
+# React Router routes such as:
+#
+#   /login
+#   /register
+#   /dashboard
+#   /billing
+#   /inventory
+#
+# are not backend routes.
+#
+# They must receive index.html.
+#
+# API routes are already registered above.
+#
+
+@app.get(
+    "/{full_path:path}"
+)
+async def frontend_fallback(
+    full_path: str,
+):
+    requested_file = (
+        FRONTEND_DIST
+        / full_path
+    )
+
+    if (
+        requested_file.is_file()
+        and FRONTEND_DIST in requested_file.parents
+    ):
+        return FileResponse(
+            requested_file
+        )
+
+    return FileResponse(
+        get_index_file()
+    )

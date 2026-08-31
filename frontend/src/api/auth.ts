@@ -14,16 +14,19 @@ export interface UserData {
   role?: string;
 }
 
+
 export interface AuthResponse {
   access_token: string;
   token_type?: string;
   user?: UserData;
 }
 
+
 export interface LoginPayload {
   email: string;
   password: string;
 }
+
 
 export interface RegisterPayload {
   name: string;
@@ -40,17 +43,33 @@ export async function loginUser(
   data: LoginPayload
 ): Promise<AuthResponse> {
 
+  const email =
+    data.email
+      .trim()
+      .toLowerCase();
+
+
+  if (
+    !email.endsWith(
+      "@gmail.com"
+    )
+  ) {
+    throw new Error(
+      "Only @gmail.com email addresses are allowed."
+    );
+  }
+
+
   const response =
     await api.post<AuthResponse>(
       "/auth/login",
       {
-        email:
-          data.email.trim().toLowerCase(),
-
+        email,
         password:
           data.password,
       }
     );
+
 
   return response.data;
 }
@@ -68,7 +87,10 @@ export async function registerUser(
     data.name.trim();
 
   const email =
-    data.email.trim().toLowerCase();
+    data.email
+      .trim()
+      .toLowerCase();
+
 
   if (!name) {
     throw new Error(
@@ -76,19 +98,34 @@ export async function registerUser(
     );
   }
 
+
   if (
-    !email.endsWith("@gmail.com")
+    !email.endsWith(
+      "@gmail.com"
+    )
   ) {
     throw new Error(
       "Only @gmail.com email addresses are allowed."
     );
   }
 
+
   if (!data.password) {
     throw new Error(
       "Password is required."
     );
   }
+
+
+  if (
+    data.password.length <
+    6
+  ) {
+    throw new Error(
+      "Password must be at least 6 characters."
+    );
+  }
+
 
   const response =
     await api.post<AuthResponse>(
@@ -101,12 +138,13 @@ export async function registerUser(
       }
     );
 
+
   return response.data;
 }
 
 
 // ============================================================
-// GOOGLE LOGIN / REGISTER
+// GOOGLE LOGIN / CREATE ACCOUNT
 // ============================================================
 
 export async function googleLogin(
@@ -119,6 +157,7 @@ export async function googleLogin(
     );
   }
 
+
   const response =
     await api.post<AuthResponse>(
       "/auth/google",
@@ -127,15 +166,13 @@ export async function googleLogin(
       }
     );
 
+
   return response.data;
 }
 
 
 // ============================================================
 // FORGOT PASSWORD
-//
-// Existing ForgotPasswordPage calls:
-// forgotPassword(email)
 // ============================================================
 
 export async function forgotPassword(
@@ -143,7 +180,10 @@ export async function forgotPassword(
 ) {
 
   const cleanEmail =
-    email.trim().toLowerCase();
+    email
+      .trim()
+      .toLowerCase();
+
 
   if (!cleanEmail) {
     throw new Error(
@@ -151,21 +191,27 @@ export async function forgotPassword(
     );
   }
 
+
   if (
-    !cleanEmail.endsWith("@gmail.com")
+    !cleanEmail.endsWith(
+      "@gmail.com"
+    )
   ) {
     throw new Error(
       "Only @gmail.com email addresses are allowed."
     );
   }
 
+
   const response =
     await api.post(
       "/auth/forgot-password",
       {
-        email: cleanEmail,
+        email:
+          cleanEmail,
       }
     );
+
 
   return response.data;
 }
@@ -173,9 +219,6 @@ export async function forgotPassword(
 
 // ============================================================
 // RESET PASSWORD
-//
-// Existing ResetPasswordPage calls:
-// resetPassword(token, password)
 // ============================================================
 
 export async function resetPassword(
@@ -189,19 +232,23 @@ export async function resetPassword(
     );
   }
 
+
   if (!password) {
     throw new Error(
       "New password is required."
     );
   }
 
+
   if (
-    password.length < 6
+    password.length <
+    6
   ) {
     throw new Error(
       "Password must be at least 6 characters."
     );
   }
+
 
   const response =
     await api.post(
@@ -211,6 +258,7 @@ export async function resetPassword(
         password,
       }
     );
+
 
   return response.data;
 }

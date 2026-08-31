@@ -29,24 +29,6 @@ from app.utils.security import (
 # ============================================================
 # AUTH ROUTER
 # ============================================================
-#
-# Axios base URL uses /api:
-#
-#   http://127.0.0.1:8000/api
-#
-# Frontend calls:
-#
-#   /auth/login
-#   /auth/register
-#   /auth/google
-#
-# Therefore the final backend routes are:
-#
-#   /api/auth/login
-#   /api/auth/register
-#   /api/auth/google
-#
-# ============================================================
 
 router = APIRouter(
     prefix="/api/auth",
@@ -71,7 +53,6 @@ async def register(
             data.email,
             data.password,
         )
-
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
@@ -84,7 +65,7 @@ async def register(
             detail="User already exists",
         )
 
-    # Automatically log in after registration.
+    # Automatically login after registration.
     result = await login_user(
         data.email,
         data.password,
@@ -107,7 +88,7 @@ async def register(
 
 
 # ============================================================
-# LOGIN
+# NORMAL LOGIN
 # ============================================================
 
 @router.post(
@@ -122,7 +103,6 @@ async def login(
             data.email,
             data.password,
         )
-
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
@@ -143,7 +123,7 @@ async def login(
 
 
 # ============================================================
-# GOOGLE LOGIN / CREATE ACCOUNT
+# GOOGLE LOGIN / GOOGLE CREATE ACCOUNT
 # ============================================================
 
 @router.post(
@@ -156,7 +136,7 @@ async def google_login(
     if not data.credential:
         raise HTTPException(
             status_code=400,
-            detail="Google credential is required",
+            detail="Google credential is required.",
         )
 
     try:
@@ -176,16 +156,21 @@ async def google_login(
             detail=str(exc),
         ) from exc
 
-    except Exception:
+    except Exception as exc:
+        print(
+            "Google authentication error:",
+            repr(exc),
+        )
+
         raise HTTPException(
             status_code=500,
-            detail="Google authentication failed",
-        )
+            detail="Google authentication failed.",
+        ) from exc
 
     if not result:
         raise HTTPException(
             status_code=401,
-            detail="Unable to verify Google account",
+            detail="Unable to verify Google account.",
         )
 
     return {
