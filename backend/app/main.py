@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+
 from app.routers.auth import router as auth_router
 from app.routers.inventory import router as inventory_router
 from app.routers.customers import router as customers_router
@@ -12,6 +13,10 @@ from app.routers.reports import router as reports_router
 from app.routers.ai import router as ai_router
 
 
+# ============================================================
+# APP
+# ============================================================
+
 app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
@@ -20,21 +25,46 @@ app = FastAPI(
 )
 
 
+# ============================================================
+# CORS
+# ============================================================
+
+# Stable production frontend
+PRODUCTION_FRONTEND = (
+    "https://vyapar-ai-ruby.vercel.app"
+)
+
+# Vercel deployment / main-branch URLs
+VERCEL_FRONTEND_ORIGINS = [
+    PRODUCTION_FRONTEND,
+    "https://vyapar-ai-git-main-mrking7979s-projects.vercel.app",
+    "https://vyapar-iu1yo11hq-mrking7979s-projects.vercel.app",
+]
+
+# Local development
+LOCAL_FRONTEND_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+ALLOWED_ORIGINS = (
+    VERCEL_FRONTEND_ORIGINS
+    + LOCAL_FRONTEND_ORIGINS
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "https://vyapar-ai-tzzv.vercel.app",
-    ],
-    allow_origin_regex=r"https://vyapar-ai-tzzv-[a-z0-9]+-mrking7979s-projects\.vercel\.app",
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-# Routers
+# ============================================================
+# ROUTERS
+# ============================================================
+
 app.include_router(auth_router)
 app.include_router(inventory_router)
 app.include_router(customers_router)
@@ -45,6 +75,10 @@ app.include_router(reports_router)
 app.include_router(ai_router)
 
 
+# ============================================================
+# ROOT
+# ============================================================
+
 @app.get("/")
 async def root():
     return {
@@ -52,6 +86,10 @@ async def root():
         "version": "1.0.0",
     }
 
+
+# ============================================================
+# HEALTH
+# ============================================================
 
 @app.get("/health")
 async def health():
