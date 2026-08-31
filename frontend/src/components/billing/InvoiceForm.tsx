@@ -225,9 +225,7 @@ export default function InvoiceForm({
 
     setPaymentDueDate("");
 
-    setStatus(
-      "Pending"
-    );
+    
 
     setSaving(false);
   }, [open]);
